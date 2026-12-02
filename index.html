@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>김습준의 계산기</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body>
+    <div id="seubjunCalc"></div>
+    <script>
+        var $SJCalc__funcs, $SJCalc__buttons, seubjunCalcElement, sjcalc;
+
+        class SJCalc {
+            constructor() {
+                this.operations = [''];
+                this.editable = true;
+
+                this.base = document.createElement('div');
+                this.base.classList.add(...'rounded-md inline-block w-[350px] p-2 m-2 bg-blue-300 shadow-lg'.split(' '));
+
+                this.screen = document.createElement('div');
+                this.screen.classList.add(...'flex flex-row justify-end rounded-md p-2 bg-blue-200 border-solid border-2 border-blue-500'.split(' '));
+                this.screen.innerText = '0';
+
+                this.buttons = document.createElement('div');
+                this.buttons.classList.add(...'grid grid-cols-5 gap-2 mt-2'.split(' '));
+                $SJCalc__buttons.forEach(opName => {
+                    var button;
+                    
+                    button = document.createElement('button');
+                    button.classList.add(...'rounded-md p-2 text-white bg-blue-600 shadow-lg transition-all hover:bg-blue-700 hover:translate-y-[1px]'.split(' '));
+                    if (opName.startsWith('arc')) {
+                        var opNameInv, inverse;
+
+                        opNameInv = opName.slice(3);
+                        inverse = document.createElement('sup');
+                        inverse.innerText = '\u22121';
+                        button.append(opNameInv, inverse);
+                    } else if (opName === 'pi') {
+                        button.append('\u03C0');
+                    } else if (opName === '승차' || opName === '차근') {
+                        var expo;
+
+                        expo = document.createElement('sup');
+                        expo.innerText = 'y';
+                        if (opName === '승차') {
+                            button.append('x', expo);
+                        } else if (opName === '차근') {
+                            button.append(expo, '\u221Ax');
+                        }
+                    } else if (opName === '이근') {
+                        button.append('\u221Ax');
+                    } else if (opName === '-' || opName === '*' || opName === '/') {
+                        switch (opName) {
+                            case '-':
+                                button.append('\u2212');
+                                break;
+                            case '*':
+                                button.append('\xD7');
+                                break;
+                            case '/':
+                                button.append('\xF7');
+                                break;
+                        }
+                    } else {
+                        button.append(opName);
+                    }
+                    button.addEventListener('click', () => {
+                        if ('0' <= opName && opName <= '9' || opName === '.' || opName === '분제') {
+                            this.input(button.innerText);
+                        } else if (opName === 'pi') {
+                            if (this.editable) {
+                                this.operations[this.operations.length - 1] = Math.PI;
+                                this.editable = false;
+                            };
+                        } else if (opName === 'e') {
+                            if (this.editable) {
+                                this.operations[this.operations.length - 1] = Math.E;
+                                this.editable = false;
+                            };
+                        } else if (opName === '+' || opName === '-' || opName === '*' || opName === '/' || opName === '승차' || opName === '차근') {
+                            this.insert(opName);
+                        } else if ($SJCalc__funcs.includes(opName)) {
+                            var lastArg;
+
+                            lastArg = this.operations.pop();
+                            this.operations.push(String(this.calculateFunc(opName, lastArg)));
+                            this.editable = false;
+                        } else if (opName === '(') {
+                            if (this.operations.at(-1) === '') {
+                                this.operations.pop();
+                                this.operations.push('(');
+                                this.operations.push('');
+                                this.editable = true;
+                            }
+                        } else if (opName === ')') {
+                            this.clearParen();
+                        } else if (opName === '전제') {
+                            this.clear();
+                        } else if (opName === '계산') {
+                            this.finalCalculate();
+                        }
+                        this.updateScreen();
+                    });
+                    this.buttons.append(button);
+                });
+
+                this.base.append(this.screen, this.buttons);
+            }
+            calculate(leftHand, opName, rightHand) {
+                leftHand = Number(leftHand);
+                rightHand = Number(rightHand);
+                if (opName === '+') {
+                    return leftHand + rightHand;
+                } else if (opName === '-') {
+                    return leftHand - rightHand;
+                } else if (opName === '*') {
+                    return leftHand * rightHand;
+                } else if (opName === '/') {
+                    return leftHand /rightHand;
+                } else if (opName === '승차') {
+                    return Math.pow(leftHand, rightHand);
+                } else if (opName === '차근') {
+                    return Math.pow(leftHand, 1 / rightHand);
+                }
+            }
+            calculateFunc(func, arg) {
+                arg = Number(arg);
+                if (func === 'log') {
+                    return Math.log10(arg);
+                } else if (func === 'ln') {
+                    return Math.log(arg);
+                } else if (func === 'sin') {
+                    return Math.sin(arg);
+                } else if (func === 'cos') {
+                    return Math.cos(arg);
+                } else if (func === 'tan') {
+                    return Math.tan(arg);
+                } else if (func === 'arcsin') {
+                    return Math.asin(arg);
+                } else if (func === 'arccos') {
+                    return Math.acos(arg);
+                } else if (func === 'arctan') {
+                    return Math.atan(arg);
+                } else if (func === '이근') {
+                    return Math.sqrt(arg);
+                } else if (func === '부호') {
+                    return -arg;
+                }
+            }
+            inject(element) {
+                element.append(this.base);
+            }
+            input(action) {
+                if (this.editable) {
+                    if (action === '분제') {
+                        var before;
+                        
+                        before = this.operations.at(-1);
+                        this.operations[this.operations.length - 1] = before.slice(0, -1);
+                    } else {
+                        this.operations[this.operations.length - 1] += action;
+                    }
+                }
+            }
+            insert(opName) {
+                var lastOper;
+
+                lastOper = this.operations.at(-2);
+                if (opName === '+' || opName === '-') {
+                    while (lastOper !== '(' && (lastOper === '+' || lastOper === '-' || lastOper === '*' || lastOper === '/' || lastOper === '승차' || lastOper === '차근')) {
+                        this.operations[this.operations.length - 3] = String(this.calculate(this.operations.at(-3), lastOper, this.operations.at(-1)));
+                        this.operations.pop();
+                        this.operations.pop();
+                        lastOper = this.operations.at(-2);
+                    }
+                } else if (opName === '*' || opName === '/') {
+                    while (lastOper !== '(' && (lastOper === '*' || lastOper === '/' || lastOper === '승차' || lastOper === '차근')) {
+                        this.operations[this.operations.length - 3] = String(this.calculate(this.operations.at(-3), lastOper, this.operations.at(-1)));
+                        this.operations.pop();
+                        this.operations.pop();
+                        lastOper = this.operations.at(-2);
+                    }
+                } else if (opName === '승차' || opName === '차근') {
+                    while (lastOper !== '(' && (lastOper === '승차' || lastOper === '차근')) {
+                        this.operations[this.operations.length - 3] = String(this.calculate(this.operations.at(-3), lastOper, this.operations.at(-1)));
+                        this.operations.pop();
+                        this.operations.pop();
+                        lastOper = this.operations.at(-2);
+                    }
+                }
+                this.operations.push(opName, '');
+                this.editable = true;
+            }
+            clearParen() {
+                var lastOper;
+
+                lastOper = this.operations.at(-2);
+                while (lastOper !== '(' && (lastOper === '+' || lastOper === '-' || lastOper === '*' || lastOper === '/' || lastOper === '승차' || lastOper === '차근')) {
+                    this.operations[this.operations.length - 3] = String(this.calculate(this.operations.at(-3), lastOper, this.operations.at(-1)));
+                    this.operations.pop();
+                    this.operations.pop();
+                    lastOper = this.operations.at(-2);
+                }
+                if (lastOper === '(') {
+                    var lastArg;
+
+                    lastArg = this.operations.pop();
+                    this.operations.pop();
+                    this.operations.push(lastArg);
+                    this.editable = false;
+                } else {
+                    this.clear();
+                }
+            }
+            clear() {
+                while (this.operations.length) {
+                    this.operations.pop();
+                }
+                this.operations.push('');
+                this.editable = true;
+            }
+            finalCalculate() {
+                var lastOper;
+
+                lastOper = this.operations.at(-2);
+                while (this.operations.length > 1) {
+                    this.operations[this.operations.length - 3] = this.calculate(this.operations.at(-3), lastOper, this.operations.at(-1));
+                    this.operations.pop();
+                    this.operations.pop();
+                    lastOper = this.operations.at(-2);
+                }
+                this.editable = false;
+            }
+            updateScreen() {
+                var index, checker;
+                index = this.operations.length - 1;
+                while (!/^\-?\d+(\.\d*)?(e[+\-]\d+)?$/.test(this.operations[index])) {
+                    if (index < 0) {
+                        this.screen.innerText = '0';
+                        return;
+                    }
+                    index--;
+                }
+                this.screen.innerText = this.operations[index];
+            }
+        }
+        
+        $SJCalc__funcs = [
+            'log', 'ln', 'sin', 'cos', 'tan',
+            'arcsin', 'arccos', 'arctan',
+            '이근', '부호'
+        ]
+        $SJCalc__buttons = [
+            'log', 'ln', 'sin', 'cos', 'tan',
+            'pi', 'e', 'arcsin', 'arccos', 'arctan',
+            '(', ')', '승차', '이근', '차근',
+            '7', '8', '9', '분제', '전제',
+            '4', '5', '6', '*', '/',
+            '1', '2', '3', '+', '-',
+            '0', '.', '부호', '계산'
+        ];
+        seubjunCalcElement = document.getElementById('seubjunCalc');
+        sjcalc = new SJCalc();
+        sjcalc.inject(seubjunCalcElement);
+    </script>
+</body>
+</html>
